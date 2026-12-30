@@ -2,6 +2,21 @@
 
 All notable user-facing changes to ViewTube, the phone app built on SmartTube.
 
+## 1.16.1 — 2026-12-30
+
+### Fixed
+
+- **Account-switch reliability.** Immediately clears cached auth headers and persisted visitor identity when switching accounts or browsing signed out, preventing stale Home requests.
+- **Home feed identity & continuation reliability.** Hardened video duplicate detection against hash collisions and added support for `continuationItemRenderer` in Home section-list continuations.
+
+### New
+
+- **Signed-out Home banner.** Shows a dismissible *"Sign in for personalized Home"* bar on Home when browsing signed out.
+- **Account-switch & end-of-feed feedback.** Displays a confirmation snackbar when switching accounts and a *"You're caught up — Refresh"* prompt when reaching the end of the Home feed.
+- **Home shelf filter toggle.** Added *Settings → Feeds → Hidden → Home promo & news shelves* to control promo/news shelf hiding on Home.
+- **Structured card metadata.** Extracts channel name, view count, and publish time fields from newer `lockupViewModel` Home items.
+
+
 ## 1.16.0 — 2026-11-02
 
 ### Changed

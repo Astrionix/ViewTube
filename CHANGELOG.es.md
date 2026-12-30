@@ -4,6 +4,20 @@ Cambios visibles para el usuario, en español. El historial completo de
 versiones anteriores está en [CHANGELOG.md](CHANGELOG.md) (en inglés).
 
 
+## 1.16.1 — 30-12-2026
+
+### Correcciones
+
+- **Cambio de cuenta más fiable.** Se borran inmediatamente las cabeceras de autenticación y la identidad de visitante guardada al cambiar de cuenta o navegar sin sesión, evitando peticiones de Inicio obsoletas.
+- **Detección de duplicados y continuaciones.** Se reforzó la comparación de vídeos para evitar colisiones y se añadió soporte para `continuationItemRenderer` en las continuaciones de Inicio.
+
+### Nuevo
+
+- **Aviso de inicio de sesión en Inicio.** Barra descartable *"Inicia sesión para un Inicio personalizado"* al navegar sin cuenta.
+- **Avisos de cambio de cuenta y fin del feed.** Muestra una confirmación al cambiar de cuenta y un aviso *"Ya estás al día — Actualizar"* al llegar al final de Inicio.
+- **Interruptor de estantes de Inicio.** Nueva opción en *Configuración → Feeds → Ocultos → Home promo & news shelves* para controlar el filtrado de estantes promocionales y de noticias.
+
+
 ## 1.16.0 — 02-11-2026
 
 ### Cambios
