@@ -114,6 +114,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
      */
     private static volatile boolean sRowPadContinuationsDisabled;
     private static volatile boolean sSkipRedundantRefocusLoad;
+    private static volatile boolean sHomeShelfTitleFilterEnabled = true;
 
     public static void setRowPadContinuationsDisabled(boolean disabled) {
         sRowPadContinuationsDisabled = disabled;
@@ -121,6 +122,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     public static void setSkipRedundantRefocusLoad(boolean skip) {
         sSkipRedundantRefocusLoad = skip;
+    }
+
+    public static void setHomeShelfTitleFilterEnabled(boolean enabled) {
+        sHomeShelfTitleFilterEnabled = enabled;
+    }
+
+    public static boolean isHomeShelfTitleFilterEnabled() {
+        return sHomeShelfTitleFilterEnabled;
     }
 
     /**
@@ -1248,6 +1257,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             } else if (tail.consumeEndNotice()) {
                 NetPath.log("shelf-tail end section=" + mCurrentSection.getId() + " grid=" + gridSize
                         + " rounds=" + tail.rounds() + " reason=" + reason);
+                getView().onFeedEndReached(mCurrentSection.getId());
             }
             return;
         }
@@ -1614,7 +1624,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void filterHomeIfNeeded(List<MediaGroup> mediaGroups) {
-        if (mediaGroups == null || !isHomeSection()) {
+        if (mediaGroups == null || !isHomeSection() || !sHomeShelfTitleFilterEnabled) {
             return;
         }
 

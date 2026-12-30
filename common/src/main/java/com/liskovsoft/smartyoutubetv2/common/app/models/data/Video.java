@@ -255,13 +255,35 @@ public final class Video {
      */
     @Override
     public boolean equals(@Nullable Object obj) {
+        if (this == obj) {
+            return true;
+        }
         if (obj instanceof Video) {
             Video video = (Video) obj;
-
-            return hashCode() == video.hashCode() && isMix() == video.isMix();
+            if (isMix() != video.isMix()) {
+                return false;
+            }
+            // Compare the exact primary identity field (same priority as Helpers.hashCodeAny)
+            // to prevent rare hash-code collisions from silently suppressing distinct videos.
+            Object id1 = primaryIdentity();
+            Object id2 = video.primaryIdentity();
+            if (id1 != null || id2 != null) {
+                return Helpers.equals(id1, id2) && Helpers.equals(downloadId, video.downloadId);
+            }
+            return hashCode() == video.hashCode();
         }
 
         return false;
+    }
+
+    private Object primaryIdentity() {
+        Object[] candidates = {videoId, playlistId, reloadPageKey, playlistParams, channelId, sectionId, channelGroupId, mediaItem};
+        for (Object item : candidates) {
+            if (item != null && item.hashCode() != -1) {
+                return item;
+            }
+        }
+        return null;
     }
 
     /**

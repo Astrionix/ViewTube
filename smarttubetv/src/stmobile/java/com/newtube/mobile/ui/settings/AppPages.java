@@ -341,6 +341,21 @@ final class AppPages {
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_hidden_live)));
         rows.add(hiddenToggle(context, data, R.string.mobile_settings_hidden_live_subscriptions, 0, MediaServiceData.CONTENT_STREAMS_SUBSCRIPTIONS));
 
+        rows.add(SettingsRow.divider());
+        android.content.SharedPreferences homePrefs = context.getSharedPreferences("mobile_home_prefs", Context.MODE_PRIVATE);
+        rows.add(SettingsRow.toggle(
+                context.getString(R.string.mobile_settings_hidden_home_shelves),
+                context.getString(R.string.mobile_settings_hidden_home_shelves_summary),
+                BrowsePresenter::isHomeShelfTitleFilterEnabled,
+                on -> {
+                    homePrefs.edit().putBoolean("home_shelf_title_filter", on).apply();
+                    BrowsePresenter.setHomeShelfTitleFilterEnabled(on);
+                    BrowsePresenter presenter = BrowsePresenter.instance(context);
+                    if (presenter.isHomeSection()) {
+                        presenter.refresh(false);
+                    }
+                }));
+
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_hidden), rows);
     }
 

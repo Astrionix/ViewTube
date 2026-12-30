@@ -722,6 +722,9 @@ public class MobileMainApplication extends MainApplication {
         // these -> TV shelf fill + focus behavior unchanged.
         com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.setRowPadContinuationsDisabled(true);
         com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.setSkipRedundantRefocusLoad(true);
+        boolean hideHomePromoShelves = getSharedPreferences("mobile_home_prefs", MODE_PRIVATE)
+                .getBoolean("home_shelf_title_filter", true);
+        com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.setHomeShelfTitleFilterEnabled(hideHomePromoShelves);
 
         // FEED LAUNCH (mobile-only, round 3): signed-in Home drained its whole section list at
         // launch - the first /browse plus 6 serial continuations and their JSON parses in the

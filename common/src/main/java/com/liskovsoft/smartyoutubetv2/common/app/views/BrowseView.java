@@ -30,4 +30,10 @@ public interface BrowseView {
      */
     default void onSectionContentCurrent(int sectionId) {
     }
+
+    /**
+     * Called once when the section's pagination/tail has no more cards to load.
+     */
+    default void onFeedEndReached(int sectionId) {
+    }
 }

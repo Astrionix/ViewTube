@@ -182,6 +182,8 @@ public class MobileBrowseActivity extends MobileActivity
     private View mHeaderContainer;
     private View mCategoryScroll;
     private CategoryChipBar mCategoryBar;
+    private View mSignedOutBanner;
+    private boolean mSignedOutBannerDismissed;
     private View mErrorContainer;
     private ImageView mErrorIcon;
     private TextView mErrorMessage;
@@ -321,6 +323,18 @@ public class MobileBrowseActivity extends MobileActivity
         mHeaderContainer = findViewById(R.id.mobile_header_container);
         mCategoryScroll = findViewById(R.id.mobile_category_scroll);
         mCategoryBar = new CategoryChipBar(this, this::onCategoryChipChosen);
+        mSignedOutBanner = findViewById(R.id.mobile_signed_out_banner);
+        View signInBannerAction = findViewById(R.id.mobile_signed_out_banner_action);
+        if (signInBannerAction != null) {
+            signInBannerAction.setOnClickListener(v -> YTSignInPresenter.instance(this).start());
+        }
+        View signInBannerDismiss = findViewById(R.id.mobile_signed_out_banner_dismiss);
+        if (signInBannerDismiss != null) {
+            signInBannerDismiss.setOnClickListener(v -> {
+                mSignedOutBannerDismissed = true;
+                updateSignedOutBannerVisibility();
+            });
+        }
         mTopBar = new BrowseTopBar(this, () -> getOnBackPressedDispatcher().onBackPressed());
 
         mMiniPlayerBar = findViewById(R.id.mobile_mini_player);
@@ -1584,6 +1598,17 @@ public class MobileBrowseActivity extends MobileActivity
         } else if (show) {
             mCategoryBar.selectCategory(MediaGroup.TYPE_HOME);
         }
+        updateSignedOutBannerVisibility();
+    }
+
+    private void updateSignedOutBannerVisibility() {
+        if (mSignedOutBanner == null) {
+            return;
+        }
+        boolean signedOut = MediaServiceManager.instance().getSelectedAccount() == null;
+        boolean show = signedOut && !mSignedOutBannerDismissed
+                && mCurrentSectionId == MediaGroup.TYPE_HOME && !mYouShowing && !mSectionFromYou;
+        mSignedOutBanner.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
     /**
@@ -2110,6 +2135,8 @@ public class MobileBrowseActivity extends MobileActivity
                 || mFloatingHeaderApplied != AppearancePrefs.isFloatingHeaderEnabled(this)) {
             applyNavigationMode(true);
         }
+
+        updateSignedOutBannerVisibility();
 
         if (mPresenter != null) {
             mPresenter.onViewResumed();
@@ -2736,14 +2763,41 @@ public class MobileBrowseActivity extends MobileActivity
             return;
         }
         // NEWTUBE(perf): membership through a hash set instead of List.contains - every page of a
-        // long feed used to scan the whole grid per new item on the main thread (Video.equals
-        // recomputes both hashCodes per comparison). Same answer: Video.equals is "same hashCode
-        // and same isMix()", so equal videos always share a bucket.
+        // long feed used to scan the whole grid per new item on the main thread.
         java.util.Set<Video> present = new java.util.HashSet<>(mCurrentVideos);
+        int kept = 0;
+        int dup = 0;
+        int shorts = 0;
+        int channels = 0;
+        int queries = 0;
         for (Video video : videos) {
-            if (isVisibleFeedItem(video) && present.add(video)) {
-                mCurrentVideos.add(video);
+            if (video == null) {
+                continue;
             }
+            if (ShortsFilter.isShort(video)) {
+                shorts++;
+                continue;
+            }
+            if (video.isChannel() && !video.isPlaylistAsChannel()) {
+                channels++;
+                continue;
+            }
+            if (isSearchQueryTile(video)) {
+                queries++;
+                continue;
+            }
+            if (present.add(video)) {
+                mCurrentVideos.add(video);
+                kept++;
+            } else {
+                dup++;
+            }
+        }
+        if (mCurrentSectionId == MediaGroup.TYPE_HOME && (dup > 0 || shorts > 0 || channels > 0 || queries > 0)) {
+            com.liskovsoft.smartyoutubetv2.common.misc.NetPath.log(
+                    "feed-drops section=" + mCurrentSectionId + " in=" + videos.size()
+                            + " kept=" + kept + " dup=" + dup
+                            + " short=" + shorts + " channel=" + channels + " query=" + queries);
         }
     }
 
@@ -3052,6 +3106,26 @@ public class MobileBrowseActivity extends MobileActivity
             mLastSessionFallback = null;
             setSkeletonVisible(false);
             mContentSwipe.setRefreshing(false);
+        });
+    }
+
+    @Override
+    public void onFeedEndReached(int sectionId) {
+        runOnUiThread(() -> {
+            if (isDestroyed() || sectionId != mCurrentSectionId || mCurrentVideos.isEmpty() || mYouShowing) {
+                return;
+            }
+            MobileSnackbar.show(
+                    this,
+                    getString(R.string.mobile_feed_end_reached),
+                    getString(R.string.mobile_feed_refresh),
+                    () -> {
+                        if (mPresenter != null) {
+                            mPresenter.refresh(false);
+                        }
+                    },
+                    MobileSnackbar.NOTICE_DURATION_MS
+            );
         });
     }
 }

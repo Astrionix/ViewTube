@@ -17,6 +17,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
+import com.newtube.mobile.ui.common.MobileSnackbar;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
@@ -79,6 +80,10 @@ public final class AccountsSheet {
             addAccountRow(activity, list, account, () -> {
                 sheet.dismiss();
                 AccountSelectionPresenter.instance(activity).selectAccount(account);
+                String who = account.getName() != null ? account.getName() : account.getEmail();
+                if (who != null && !who.isEmpty()) {
+                    MobileSnackbar.show(activity, activity.getString(R.string.mobile_accounts_switched_to, who), null, null);
+                }
                 onAccountsChanged.run();
             });
         }
@@ -86,6 +91,7 @@ public final class AccountsSheet {
         addSignedOutRow(activity, list, selected == null, () -> {
             sheet.dismiss();
             AccountSelectionPresenter.instance(activity).selectAccount(null);
+            MobileSnackbar.show(activity, R.string.mobile_accounts_switched_out);
             onAccountsChanged.run();
         });
 
