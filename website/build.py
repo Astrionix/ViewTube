@@ -76,6 +76,28 @@ def fetch_release():
             "stars": github("")["stargazers_count"]}
 
 
+def fetch_release_from_manifest():
+    """Fallback using the CDN-hosted viewtube.json manifest (no GitHub REST API rate limit)."""
+    url = "https://github.com/%s/releases/latest/download/viewtube.json" % REPO
+    req = urllib.request.Request(url, headers={"User-Agent": "viewtube-website-build"})
+    with urllib.request.urlopen(req, timeout=20) as res:
+        data = json.load(res)
+    versions = [(v["versionCode"], k) for k, v in data.items() if k != "package" and isinstance(v, dict)]
+    if not versions:
+        raise RuntimeError("viewtube.json has no version entries")
+    _, ver = max(versions)
+    pkg = data.get("package", {})
+    apks = {}
+    for abi in ABIS:
+        urls = pkg.get("downloadUrlList_" + abi) or (pkg.get("downloadUrlList") if abi == "universal" else None)
+        size = pkg.get("downloadSize_" + abi) if abi != "universal" else pkg.get("downloadSize")
+        if urls and urls[0].startswith("https://github.com/%s/releases/download/" % REPO):
+            apks[abi] = {"url": urls[0], "name": urls[0].rsplit("/", 1)[-1], "size": int(size or 0)}
+    if "arm64-v8a" not in apks:
+        raise RuntimeError("viewtube.json has no arm64-v8a APK")
+    return {"tag": "v" + ver, "date": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "apks": apks, "stars": 0}
+
+
 def release_ctx(lang, rel):
     """Placeholders for the download buttons. Without release data every link is releases/latest
     and the version, size and star lines are left empty (the CSS hides empty ones)."""
@@ -264,9 +286,13 @@ def main():
             rel = fetch_release()
             print("release %s, %d APKs, %s stars" % (rel["tag"], len(rel["apks"]), rel["stars"]))
         except Exception as e:  # network, rate limit, no release yet
-            if args.require_release:
-                sys.exit("build.py: could not read the latest release from GitHub: %s" % e)
-            print("build.py: no release data (%s); links fall back to releases/latest" % e, file=sys.stderr)
+            try:
+                rel = fetch_release_from_manifest()
+                print("release %s from viewtube.json fallback (%d APKs)" % (rel["tag"], len(rel["apks"])))
+            except Exception as e2:
+                if args.require_release:
+                    sys.exit("build.py: could not read latest release: %s; manifest fallback: %s" % (e, e2))
+                print("build.py: no release data (%s; %s); links fall back to releases/latest" % (e, e2), file=sys.stderr)
     build(args.out.resolve(), rel)
     if args.serve:
         import functools
