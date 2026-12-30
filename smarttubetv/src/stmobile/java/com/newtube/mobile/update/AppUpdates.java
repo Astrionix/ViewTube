@@ -58,6 +58,7 @@ public final class AppUpdates implements AppUpdateCheckerListener {
     private static final String KEY_KNOWN_NAME = "known_version_name";
     /** The newest version whose update the user has looked at: it no longer badges the You tab. */
     private static final String KEY_SEEN_CODE = "seen_version_code";
+    private static final String KEY_PROMPTED_CODE = "prompted_version_code";
     /** Handed to Android's installer; the first launch at (or past) it says "Updated to ...". */
     private static final String KEY_INSTALLING_CODE = "installing_version_code";
     private static final String KEY_INSTALLING_NOTES = "installing_notes";
@@ -472,6 +473,19 @@ public final class AppUpdates implements AppUpdateCheckerListener {
     /** ...and the user hasn't opened its update sheet yet. */
     public boolean hasUnseenUpdate() {
         return hasUpdate() && getUpdateVersionCode() > mPrefs.getInt(KEY_SEEN_CODE, 0);
+    }
+
+    /** True once per newer version until the Home update popup has been shown for it. */
+    public boolean shouldShowUpdateDialog() {
+        return hasUpdate() && getUpdateVersionCode() > mPrefs.getInt(KEY_PROMPTED_CODE, 0);
+    }
+
+    /** Marks the Home update popup as shown for the current update version (keeps the You dot). */
+    public void markUpdateDialogShown() {
+        int code = getUpdateVersionCode();
+        if (code > mPrefs.getInt(KEY_PROMPTED_CODE, 0)) {
+            mPrefs.edit().putInt(KEY_PROMPTED_CODE, code).apply();
+        }
     }
 
     @Nullable

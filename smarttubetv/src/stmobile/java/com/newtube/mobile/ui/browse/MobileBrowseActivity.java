@@ -1430,9 +1430,11 @@ public class MobileBrowseActivity extends MobileActivity
     private final Runnable mAnnounceUpdateInstalled = this::announceUpdateInstalled;
     /** The You list's update row while it is built, so progress updates it in place. */
     @Nullable private View mYouUpdateRow;
+    @Nullable private androidx.appcompat.app.AlertDialog mUpdateDialog;
 
     private void onUpdatesChanged() {
         refreshUpdateBadge();
+        maybeShowUpdateDialog();
 
         if (!mYouShowing) {
             return;
@@ -1459,6 +1461,48 @@ public class MobileBrowseActivity extends MobileActivity
         } else {
             mBottomNav.removeBadge(YOU_ITEM_ID);
         }
+    }
+
+    /** Once-per-version update popup on Home (keeps the You tab dot if the user taps Later). */
+    private void maybeShowUpdateDialog() {
+        if (isFinishing() || isDestroyed() || (mUpdateDialog != null && mUpdateDialog.isShowing())) {
+            return;
+        }
+        AppUpdates updates = AppUpdates.instance(this);
+        if (!updates.shouldShowUpdateDialog()) {
+            return;
+        }
+        String version = updates.getUpdateVersionName();
+        if (version == null || version.isEmpty()) {
+            return;
+        }
+        updates.markUpdateDialogShown();
+
+        CharSequence message;
+        com.liskovsoft.appupdatechecker2.UpdateInfo info = updates.getInfo();
+        java.util.List<String> notes = (info != null && !info.newReleases.isEmpty())
+                ? info.newReleases.get(0).lines : null;
+        if (notes != null && !notes.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+            int limit = Math.min(notes.size(), 5);
+            for (int i = 0; i < limit; i++) {
+                if (i > 0) {
+                    sb.append('\n');
+                }
+                sb.append("• ").append(notes.get(i));
+            }
+            message = sb.toString();
+        } else {
+            message = getString(R.string.mobile_update_dialog_message_fallback);
+        }
+
+        mUpdateDialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.MobileAlertDialog)
+                .setTitle(getString(R.string.mobile_update_dialog_title, version))
+                .setMessage(message)
+                .setPositiveButton(R.string.mobile_update_dialog_update, (dialog, which) -> MobileUpdateActivity.start(this))
+                .setNegativeButton(R.string.mobile_update_dialog_later, null)
+                .setOnDismissListener(dialog -> mUpdateDialog = null)
+                .show();
     }
 
     private void addYouUpdateRow() {
@@ -2137,6 +2181,7 @@ public class MobileBrowseActivity extends MobileActivity
         }
 
         updateSignedOutBannerVisibility();
+        maybeShowUpdateDialog();
 
         if (mPresenter != null) {
             mPresenter.onViewResumed();
