@@ -18,7 +18,6 @@
     var path = location.pathname.replace(/index\.html$/, "");
     if (path !== "/") return;
     var map = {
-      "#download": "/download/",
       "#trust": "/trust/",
       "#faq": "/faq/",
       "#sign-in": "/faq/#sign-in",
